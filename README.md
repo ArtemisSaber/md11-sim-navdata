@@ -17,12 +17,14 @@ npm install
 node bin/fetch.mjs --airports all   # sim → cache/sim/: lists, navaids, airways (about 7 min),
                                     # then every airport with a 3-4 character ident (about 15 min)
 node bin/build.mjs                  # cache/sim/ → cache/out/Nav, every fetched airport
-node bin/install.mjs                # cache/out/Nav → the aircraft's work/Nav-Primary
+node bin/install.mjs                # moves cache/out/Nav to the aircraft's work/Nav-Primary (--copy keeps the build)
 node bin/install.mjs --status       # what is installed
 node bin/install.mjs --remove       # remove it: the aircraft uses its own database again
 ```
 
 The aircraft reads the database when it loads, so run `install.mjs` at the sim's main menu, not in a flight.
+
+A full build writes about 95,000 small files. On Linux that takes about 15 seconds. On Windows, the virus scanner checks every new file, so the build and install write many files at once and print their progress.
 
 `fetch.mjs` records each airport it asked in `cache/sim/airport-index.json` and skips those next time, so an interrupted fetch resumes:
 - `--skip lists,navaids,routes` reuses the fetched lists and airways.

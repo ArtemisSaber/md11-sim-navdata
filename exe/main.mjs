@@ -78,8 +78,8 @@ async function update(rl, refresh) {
         : 'Fetching what is missing from the sim. Keep MSFS at the main menu.');
     const fetchArgs = ['fetch', '--airports', 'all', ...(skip.length ? ['--skip', skip.join(',')] : []), ...(refresh ? ['--refresh'] : [])];
     if (run(fetchArgs) !== 0) { console.log('\nThe fetch stopped. Is MSFS running? Choose 1 to carry on where it stopped.'); return; }
-    console.log('\nBuilding the MD-11 database...');
-    if (run(['build'], { stdio: ['ignore', 'ignore', 'inherit'] }) !== 0) { console.log('The build failed (see above).'); return; }
+    console.log('\nBuilding the MD-11 database (on Windows a few minutes: about 95,000 small files)...');
+    if (run(['build']) !== 0) { console.log('The build failed (see above).'); return; }
     if (!(await whenAtMenu(rl, 'install it'))) { console.log('Not installed. Choose 1 later to install the build.'); return; }
     run(['install']);
 }

@@ -1,7 +1,8 @@
 // Convert the sim's navigation data (cache/sim/) into the MD-11 database format (docs/FORMAT.md).
 // The sim is the only source of navigation data. Fields the
 // sim has no data for get fixed defaults: ILS category 3 with a glideslope (0 without), crossing height 50 ft.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+import { removeDir, writer } from './files.mjs';
 import { navaidOfWaypoint } from './match.mjs';
 import * as codes from './codes.mjs';
 
@@ -121,15 +122,17 @@ export function altCode(l) {
 
 // ---- the build ---------------------------------------------------------------------------------------
 // airports: a list of idents, or 'all' for every fetched airport (cache/sim/airports/).
-export function build({ simDir, outDir, idsFile, airports }) {
+// onProgress({ airports, of, procedureFiles }) is called every 2,000 airports.
+export async function build({ simDir, outDir, idsFile, airports, onProgress = () => {} }) {
     const read = name => JSON.parse(readFileSync(new URL(name, simDir)));
     const only = airports === 'all' || airports?.[0] === 'all'
         ? readdirSync(new URL('airports/', simDir)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort()
         : airports;
     // Leg files are written per airport as it is built; start from an empty folder so none are left over.
-    rmSync(outDir + '/procedurelegs', { recursive: true, force: true });
+    await removeDir(outDir + '/procedurelegs');
     mkdirSync(outDir + '/procedurelegs', { recursive: true });
-    let procedureFiles = 0;
+    const legFiles = writer(64);
+    let procedureFiles = 0, airportsDone = 0;
     const lists = read('lists.json'), navs = read('navaids.json'), routes = read('routes.json');
     const ids = new Ids(idsFile);
     const T = { airports: [], airportlookup: [], runways: [], ilses: [], navaids: [], navaidlookup: [], waypoints: [], waypointlookup: [], airways: [], airwaylegs: [], terminals: [] };
@@ -258,6 +261,7 @@ export function build({ simDir, outDir, idsFile, airports }) {
     // Airports, runways, ILS, terminals and procedure legs.
     const listAirport = new Map(lists.airport.map(a => [a.icao, a]));
     for (const icao of only) {
+        if (++airportsDone % 2000 === 0) onProgress({ airports: airportsDone, of: only.length, procedureFiles });
         const file = new URL(`airports/${icao}.json`, simDir);
         if (!existsSync(file)) continue;
         const a = JSON.parse(readFileSync(file));
@@ -384,10 +388,13 @@ export function build({ simDir, outDir, idsFile, airports }) {
         }
         for (const [tid, legs] of Object.entries(legsByTerminal)) {
             legs.forEach((l, i) => { l.ID = Number(tid) * 1000 + i; });
-            writeFileSync(`${outDir}/procedurelegs/termid_${tid}.json`, JSON.stringify(legs));
+            await legFiles.write(`${outDir}/procedurelegs/termid_${tid}.json`, JSON.stringify(legs));
             procedureFiles++;
         }
     }
+
+    await legFiles.done();
+    onProgress({ airports: only.length, of: only.length, procedureFiles });
 
     // Write.
     const cyc = airac();
