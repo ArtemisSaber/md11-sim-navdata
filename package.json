@@ -1,0 +1,16 @@
+{
+  "name": "md11-sim-navdata",
+  "private": true,
+  "type": "module",
+  "description": "MD-11 navigation database built from Microsoft Flight Simulator 2024's own navigation data",
+  "dependencies": {
+    "node-simconnect": "4.2.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6"
+  },
+  "scripts": {
+    "exe": "node scripts/build-exe.mjs"
+  }
+}
